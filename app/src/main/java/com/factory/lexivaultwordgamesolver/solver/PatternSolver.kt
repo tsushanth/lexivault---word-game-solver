@@ -12,7 +12,9 @@ object PatternSolver {
 
     fun solve(
         pattern: String,
-        wordsByLength: Map<Int, List<String>>
+        wordsByLength: Map<Int, List<String>>,
+        excluded: String = "",
+        required: String = ""
     ): List<String> {
         val normalized = pattern.lowercase().map { c ->
             if (c in WILDCARD_CANDIDATES) '?' else c
@@ -21,8 +23,14 @@ object PatternSolver {
 
         val length = normalized.size
         val bucket = wordsByLength[length] ?: return emptyList()
+        val excludedSet = excluded.lowercase().toSet()
+        val requiredSet = required.lowercase().toSet()
 
-        return bucket.filter { word -> matches(word, normalized) }
+        return bucket.filter { word ->
+            matches(word, normalized) &&
+                word.none { it in excludedSet } &&
+                requiredSet.all { it in word }
+        }
     }
 
     private fun matches(word: String, pattern: List<Char>): Boolean {

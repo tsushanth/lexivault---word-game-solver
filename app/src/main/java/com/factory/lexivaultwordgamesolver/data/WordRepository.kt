@@ -24,9 +24,13 @@ class WordRepository(
         AnagramSolver.solve(rack, wordsByLength, filters)
     }
 
-    suspend fun findWordsFromPattern(pattern: String): List<String> = withContext(Dispatchers.Default) {
+    suspend fun findWordsFromPattern(
+        pattern: String,
+        excluded: String = "",
+        required: String = ""
+    ): List<String> = withContext(Dispatchers.Default) {
         val wordsByLength = dictionary.wordsByLength()
-        PatternSolver.solve(pattern, wordsByLength)
+        PatternSolver.solve(pattern, wordsByLength, excluded, required)
     }
 
     fun observeSavedWords(): Flow<List<SavedWordEntity>> = savedWordDao.observeAll()
