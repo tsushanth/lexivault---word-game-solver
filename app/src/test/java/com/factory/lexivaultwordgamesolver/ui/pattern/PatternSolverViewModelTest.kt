@@ -98,6 +98,51 @@ class PatternSolverViewModelTest {
     }
 
     @Test
+    fun `search without wildcards reports a valid word`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("CAT")
+        coEvery { repository.isValidWord("cat") } returns true
+
+        viewModel.search()
+
+        val state = viewModel.uiState.value
+        assertEquals(WordCheck("cat", isValid = true), state.wordCheck)
+        assertTrue(state.hasSearched)
+        coVerify(exactly = 0) { repository.findWordsFromPattern(any()) }
+        assertTrue(viewModel.toggleSaved(state.wordCheck!!.word))
+        coVerify { repository.toggleSaved("cat") }
+    }
+
+    @Test
+    fun `search without wildcards reports a word not in the dictionary`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("XQZT")
+        coEvery { repository.isValidWord("xqzt") } returns false
+
+        viewModel.search()
+
+        assertEquals(WordCheck("xqzt", isValid = false), viewModel.uiState.value.wordCheck)
+        coVerify(exactly = 0) { repository.findWordsFromPattern(any()) }
+    }
+
+    @Test
+    fun `search with wildcards clears a previous word check`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("cat")
+        coEvery { repository.isValidWord(any()) } returns true
+        viewModel.search()
+        viewModel.onPatternChanged("ca?")
+        coEvery { repository.findWordsFromPattern("ca?") } returns listOf("cat")
+
+        viewModel.search()
+
+        val state = viewModel.uiState.value
+        assertEquals(null, state.wordCheck)
+        assertEquals(listOf("cat"), state.results)
+        coVerify(exactly = 1) { repository.isValidWord(any()) }
+    }
+
+    @Test
     fun `search surfaces a friendly error on failure`() = runTest {
         val viewModel = createViewModel()
         viewModel.onPatternChanged("ca?")
