@@ -36,6 +36,8 @@ class WordRepository(
         PatternSolver.solve(pattern, wordsByLength, excluded, required)
     }
 
+    suspend fun isValidWord(word: String): Boolean = dictionary.isValidWord(word)
+
     fun observeSavedWords(): Flow<List<SavedWordEntity>> = savedWordDao.observeAll()
 
     fun observeSavedWordSet(): Flow<Set<String>> = savedWordDao.observeSavedWords().map { it.toSet() }

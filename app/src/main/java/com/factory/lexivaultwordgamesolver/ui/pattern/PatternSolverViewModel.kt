@@ -24,7 +24,9 @@ data class PatternSolverUiState(
     val isSearching: Boolean = false,
     val hasSearched: Boolean = false,
     val isPremium: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    /** Set instead of [results] when the searched pattern had no ? wildcards. */
+    val wordCheck: WordCheck? = null
 ) {
     val visibleResults: List<String>
         get() = if (isPremium) results else results.take(PremiumLimits.FREE_RESULT_LIMIT)
@@ -32,6 +34,8 @@ data class PatternSolverUiState(
     val canSaveMoreWords: Boolean
         get() = isPremium || savedWords.size < PremiumLimits.FREE_SAVED_WORDS_LIMIT
 }
+
+data class WordCheck(val word: String, val isValid: Boolean)
 
 class PatternSolverViewModel(
     private val repository: WordRepository,
@@ -95,12 +99,24 @@ class PatternSolverViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSearching = true, error = null)
             try {
+                if ('?' !in pattern) {
+                    val word = pattern.lowercase()
+                    val isValid = repository.isValidWord(word)
+                    _uiState.value = _uiState.value.copy(
+                        results = emptyList(),
+                        wordCheck = WordCheck(word, isValid),
+                        isSearching = false,
+                        hasSearched = true
+                    )
+                    return@launch
+                }
                 val found = sortByScore(
                     repository.findWordsFromPattern(pattern, state.excluded, state.required),
                     _uiState.value.scoringSystem
                 )
                 _uiState.value = _uiState.value.copy(
                     results = found,
+                    wordCheck = null,
                     isSearching = false,
                     hasSearched = true
                 )

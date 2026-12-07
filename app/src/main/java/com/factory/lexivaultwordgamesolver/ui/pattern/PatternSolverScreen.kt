@@ -57,7 +57,7 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
                 style = MaterialTheme.typography.headlineMedium
             )
             Text(
-                text = "Enter a pattern using ? . or _ for each unknown letter (one letter each), e.g. C?T or C.T",
+                text = "Enter a pattern using ? . or _ for each unknown letter (one letter each), e.g. C?T or C.T\nEnter a full word with no unknown letters to check if it's valid",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
@@ -141,6 +141,32 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
                         title = "Ready to solve",
                         subtitle = "Enter a pattern above and tap Solve"
                     )
+                }
+                uiState.wordCheck != null -> {
+                    val check = uiState.wordCheck!!
+                    if (check.isValid) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "${check.word.uppercase()} is a valid word",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            WordResultRow(
+                                word = check.word,
+                                scoringSystem = uiState.scoringSystem,
+                                isSaved = uiState.savedWords.contains(check.word),
+                                onToggleSaved = {
+                                    if (!viewModel.toggleSaved(check.word)) onUpgradeClick()
+                                }
+                            )
+                        }
+                    } else {
+                        EmptyState(
+                            title = "${check.word.uppercase()} is not in the dictionary",
+                            subtitle = "Add ? for unknown letters to find matching words"
+                        )
+                    }
                 }
                 uiState.results.isEmpty() -> {
                     EmptyState(
