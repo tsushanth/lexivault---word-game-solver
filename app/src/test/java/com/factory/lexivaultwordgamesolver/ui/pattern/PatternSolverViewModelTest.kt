@@ -56,6 +56,58 @@ class PatternSolverViewModelTest {
     }
 
     @Test
+    fun `onPatternChanged maps dot and underscore to question mark`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("C.T")
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+
+        viewModel.onPatternChanged("C_T")
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged maps star to question mark`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("C*T")
+
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged does not treat space as a wildcard`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("CAT ")
+        assertEquals("CAT", viewModel.uiState.value.pattern)
+
+        viewModel.onPatternChanged("C T S")
+        assertEquals("CTS", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged truncates mapped wildcards to 15`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged(".".repeat(20))
+
+        assertEquals("?".repeat(15), viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `search with dot pattern queries the same as question mark pattern`() = runTest {
+        val viewModel = createViewModel()
+        coEvery { repository.findWordsFromPattern("C?T") } returns listOf("CAT", "COT", "CUT")
+
+        viewModel.onPatternChanged("C.T")
+        viewModel.search()
+
+        coVerify { repository.findWordsFromPattern("C?T") }
+        assertEquals(3, viewModel.uiState.value.results.size)
+    }
+
+    @Test
     fun `onScoringSystemChanged blocks Words With Friends for free users`() {
         val viewModel = createViewModel()
 

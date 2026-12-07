@@ -57,7 +57,7 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
                 style = MaterialTheme.typography.headlineMedium
             )
             Text(
-                text = "Enter a pattern using ? for unknown letters, e.g. C?T or ?????",
+                text = "Enter a pattern using ? . or _ for each unknown letter (one letter each), e.g. C?T or C.T",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
@@ -74,7 +74,7 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
                 keyboardActions = KeyboardActions(onSearch = { runSearch() }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Pattern. Use question mark for unknown letters." }
+                    .semantics { contentDescription = "Pattern. Use question mark, period or underscore for each unknown letter." }
             )
 
             Row(
