@@ -7,6 +7,7 @@ import com.factory.lexivaultwordgamesolver.billing.PremiumManager
 import com.factory.lexivaultwordgamesolver.data.WordRepository
 import com.factory.lexivaultwordgamesolver.solver.AnagramSolver
 import com.factory.lexivaultwordgamesolver.solver.ScoringSystem
+import com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,8 @@ data class WordFinderUiState(
     val sortOrder: SortOrder = SortOrder.SCORE_DESC,
     val scoringSystem: ScoringSystem = ScoringSystem.SCRABBLE,
     val results: List<String> = emptyList(),
+    /** The rack used for the last search; results are scored against it. */
+    val searchedRack: String = "",
     val savedWords: Set<String> = emptySet(),
     val isSearching: Boolean = false,
     val hasSearched: Boolean = false,
@@ -89,7 +92,8 @@ class WordFinderViewModel(
 
     fun onSortOrderChanged(order: SortOrder) {
         if (!_uiState.value.isPremium && order != SortOrder.SCORE_DESC) return
-        _uiState.value = _uiState.value.copy(sortOrder = order, results = sortResults(_uiState.value.results, order))
+        val state = _uiState.value
+        _uiState.value = state.copy(sortOrder = order, results = sortResults(state.results, order, state.searchedRack))
     }
 
     fun onScoringSystemChanged(system: ScoringSystem) {
@@ -112,7 +116,8 @@ class WordFinderViewModel(
             try {
                 val found = repository.findWordsFromLetters(state.rack, filters)
                 _uiState.value = _uiState.value.copy(
-                    results = sortResults(found, state.sortOrder),
+                    results = sortResults(found, state.sortOrder, state.rack),
+                    searchedRack = state.rack,
                     isSearching = false,
                     hasSearched = true
                 )
@@ -136,10 +141,11 @@ class WordFinderViewModel(
         return true
     }
 
-    private fun sortResults(words: List<String>, order: SortOrder): List<String> {
+    private fun sortResults(words: List<String>, order: SortOrder, rack: String): List<String> {
+        val system = _uiState.value.scoringSystem
         return when (order) {
             SortOrder.SCORE_DESC -> words.sortedWith(
-                compareByDescending<String> { com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer.score(it, _uiState.value.scoringSystem) }
+                compareByDescending<String> { ScrabbleScorer.scoreWithRack(it, rack, system) }
                     .thenByDescending { it.length }
             )
             SortOrder.LENGTH_DESC -> words.sortedWith(compareByDescending<String> { it.length }.thenBy { it })

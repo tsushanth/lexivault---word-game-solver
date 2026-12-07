@@ -67,12 +67,23 @@ class PatternSolverViewModelTest {
     }
 
     @Test
-    fun `onPatternChanged maps star and space to question mark`() {
+    fun `onPatternChanged maps star to question mark`() {
         val viewModel = createViewModel()
 
-        viewModel.onPatternChanged("C*T S")
+        viewModel.onPatternChanged("C*T")
 
-        assertEquals("C?T?S", viewModel.uiState.value.pattern)
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged does not treat space as a wildcard`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("CAT ")
+        assertEquals("CAT", viewModel.uiState.value.pattern)
+
+        viewModel.onPatternChanged("C T S")
+        assertEquals("CTS", viewModel.uiState.value.pattern)
     }
 
     @Test
@@ -136,6 +147,29 @@ class PatternSolverViewModelTest {
         assertFalse(state.isSearching)
         assertTrue(state.hasSearched)
         assertEquals(3, state.results.size)
+    }
+
+    @Test
+    fun `filter handlers lowercase and deduplicate letters`() {
+        val viewModel = createViewModel()
+
+        viewModel.onExcludedChanged("AaB1b?")
+        viewModel.onRequiredChanged("zZ e")
+
+        assertEquals("ab", viewModel.uiState.value.excluded)
+        assertEquals("ze", viewModel.uiState.value.required)
+    }
+
+    @Test
+    fun `search passes filters to the repository`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("???")
+        viewModel.onExcludedChanged("A")
+        viewModel.onRequiredChanged("Z")
+
+        viewModel.search()
+
+        coVerify { repository.findWordsFromPattern("???", "a", "z") }
     }
 
     @Test

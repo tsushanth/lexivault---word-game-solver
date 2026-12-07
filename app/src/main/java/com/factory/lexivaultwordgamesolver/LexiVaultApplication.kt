@@ -10,6 +10,7 @@ import com.factory.lexivaultwordgamesolver.onboarding.OnboardingManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class LexiVaultApplication : Application() {
 
@@ -37,5 +38,6 @@ class LexiVaultApplication : Application() {
         billingManager = BillingManager(this, premiumManager, applicationScope)
         onboardingManager = OnboardingManager(this)
         billingManager.startConnection()
+        applicationScope.launch(Dispatchers.Default) { repository.warmUp() }
     }
 }

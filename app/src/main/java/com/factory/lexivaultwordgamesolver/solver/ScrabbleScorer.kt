@@ -30,6 +30,36 @@ object ScrabbleScorer {
         return word.lowercase().sumOf { table[it] ?: 0 }
     }
 
+    /** Like [score], but letters the rack lacks are assumed to come from '?' blanks and score zero. */
+    fun scoreWithRack(word: String, rack: String, system: ScoringSystem): Int {
+        val lower = word.lowercase()
+        val blanks = blankIndices(lower, rack)
+        return lower.indices.sumOf { if (it in blanks) 0 else letterValue(lower[it], system) }
+    }
+
+    /**
+     * Indices of letters in [word] that must be filled by a blank given [rack]
+     * (the last occurrences of each letter the rack is short of).
+     */
+    fun blankIndices(word: String, rack: String): Set<Int> {
+        val lower = word.lowercase()
+        val available = rack.lowercase().filter { it.isLetter() }.groupingBy { it }.eachCount().toMutableMap()
+        val needed = lower.groupingBy { it }.eachCount()
+        val result = mutableSetOf<Int>()
+        for ((letter, count) in needed) {
+            var shortfall = count - (available[letter] ?: 0)
+            var i = lower.length - 1
+            while (shortfall > 0 && i >= 0) {
+                if (lower[i] == letter) {
+                    result.add(i)
+                    shortfall--
+                }
+                i--
+            }
+        }
+        return result
+    }
+
     fun letterValue(letter: Char, system: ScoringSystem): Int {
         val table = if (system == ScoringSystem.SCRABBLE) scrabbleValues else wordsWithFriendsValues
         return table[letter.lowercaseChar()] ?: 0
