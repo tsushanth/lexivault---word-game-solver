@@ -1,5 +1,7 @@
 package com.factory.lexivaultwordgamesolver.data
 
+import android.content.Context
+import android.content.res.AssetManager
 import com.factory.lexivaultwordgamesolver.data.db.SavedWordDao
 import com.factory.lexivaultwordgamesolver.data.db.SavedWordEntity
 import com.factory.lexivaultwordgamesolver.solver.AnagramSolver
@@ -7,6 +9,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -14,6 +17,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.IOException
 
 class WordRepositoryTest {
 
@@ -45,6 +50,39 @@ class WordRepositoryTest {
         } catch (e: IllegalStateException) {
             assertEquals("assets missing", e.message)
         }
+    }
+
+    @Test
+    fun `warmUp then findWordsFromLetters reads the dictionary asset only once`() = runTest {
+        val assets: AssetManager = mockk()
+        every { assets.open("words.txt") } answers { ByteArrayInputStream("cat\ndog\nact\n".toByteArray()) }
+        val context: Context = mockk()
+        every { context.assets } returns assets
+        val warmRepository = WordRepository(WordDictionary(context), savedWordDao)
+
+        warmRepository.warmUp()
+        val result = warmRepository.findWordsFromLetters("tac", AnagramSolver.Filters())
+
+        assertEquals(setOf("cat", "act"), result.toSet())
+        verify(exactly = 1) { assets.open("words.txt") }
+    }
+
+    @Test
+    fun `a failed warmUp leaves the first search to retry and report the error`() = runTest {
+        val assets: AssetManager = mockk()
+        every { assets.open("words.txt") } throws IOException("assets missing")
+        val context: Context = mockk()
+        every { context.assets } returns assets
+        val warmRepository = WordRepository(WordDictionary(context), savedWordDao)
+
+        warmRepository.warmUp()
+        try {
+            warmRepository.findWordsFromLetters("tac", AnagramSolver.Filters())
+            org.junit.Assert.fail("expected an exception")
+        } catch (e: IOException) {
+            assertEquals("assets missing", e.message)
+        }
+        verify(exactly = 2) { assets.open("words.txt") }
     }
 
     @Test

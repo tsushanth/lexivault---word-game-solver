@@ -16,6 +16,9 @@ class WordRepository(
     private val savedWordDao: SavedWordDao
 ) {
 
+    /** Loads the dictionary in the background so the first search doesn't wait on it. */
+    suspend fun warmUp() = dictionary.preload()
+
     suspend fun findWordsFromLetters(
         rack: String,
         filters: AnagramSolver.Filters
