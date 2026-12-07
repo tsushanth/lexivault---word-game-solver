@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 
 data class PatternSolverUiState(
     val pattern: String = "",
+    val excluded: String = "",
+    val required: String = "",
     val scoringSystem: ScoringSystem = ScoringSystem.SCRABBLE,
     val results: List<String> = emptyList(),
     val savedWords: Set<String> = emptySet(),
@@ -58,6 +60,17 @@ class PatternSolverViewModel(
         )
     }
 
+    fun onExcludedChanged(value: String) {
+        _uiState.value = _uiState.value.copy(excluded = normalizeLetters(value))
+    }
+
+    fun onRequiredChanged(value: String) {
+        _uiState.value = _uiState.value.copy(required = normalizeLetters(value))
+    }
+
+    private fun normalizeLetters(value: String): String =
+        value.lowercase().filter { it in 'a'..'z' }.toSet().joinToString("")
+
     fun onScoringSystemChanged(system: ScoringSystem) {
         if (!_uiState.value.isPremium && system == ScoringSystem.WORDS_WITH_FRIENDS) return
         _uiState.value = _uiState.value.copy(
@@ -67,12 +80,16 @@ class PatternSolverViewModel(
     }
 
     fun search() {
-        val pattern = _uiState.value.pattern
+        val state = _uiState.value
+        val pattern = state.pattern
         if (pattern.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSearching = true, error = null)
             try {
-                val found = sortByScore(repository.findWordsFromPattern(pattern), _uiState.value.scoringSystem)
+                val found = sortByScore(
+                    repository.findWordsFromPattern(pattern, state.excluded, state.required),
+                    _uiState.value.scoringSystem
+                )
                 _uiState.value = _uiState.value.copy(
                     results = found,
                     isSearching = false,

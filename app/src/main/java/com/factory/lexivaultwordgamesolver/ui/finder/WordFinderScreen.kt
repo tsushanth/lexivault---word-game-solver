@@ -262,6 +262,7 @@ fun WordFinderScreen(viewModel: WordFinderViewModel, onUpgradeClick: () -> Unit)
                                 WordResultRow(
                                     word = word,
                                     scoringSystem = uiState.scoringSystem,
+                                    rack = uiState.searchedRack,
                                     isSaved = uiState.savedWords.contains(word),
                                     onToggleSaved = {
                                         if (!viewModel.toggleSaved(word)) onUpgradeClick()

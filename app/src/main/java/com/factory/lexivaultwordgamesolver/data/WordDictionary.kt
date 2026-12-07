@@ -1,6 +1,7 @@
 package com.factory.lexivaultwordgamesolver.data
 
 import android.content.Context
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,6 +32,20 @@ class WordDictionary(private val context: Context) {
     suspend fun isValidWord(word: String): Boolean {
         ensureLoaded()
         return validWordSet!!.contains(word.lowercase())
+    }
+
+    /**
+     * Loads the dictionary ahead of the first search. Failures are swallowed so the
+     * normal search path retries the load and surfaces its own error state.
+     */
+    suspend fun preload() {
+        try {
+            ensureLoaded()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (ignored: Exception) {
+            // Ignored: the next search retries and reports the failure.
+        }
     }
 
     private suspend fun ensureLoaded() {

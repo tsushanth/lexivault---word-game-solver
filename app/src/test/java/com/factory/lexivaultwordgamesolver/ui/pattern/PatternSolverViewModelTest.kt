@@ -114,6 +114,29 @@ class PatternSolverViewModelTest {
     }
 
     @Test
+    fun `filter handlers lowercase and deduplicate letters`() {
+        val viewModel = createViewModel()
+
+        viewModel.onExcludedChanged("AaB1b?")
+        viewModel.onRequiredChanged("zZ e")
+
+        assertEquals("ab", viewModel.uiState.value.excluded)
+        assertEquals("ze", viewModel.uiState.value.required)
+    }
+
+    @Test
+    fun `search passes filters to the repository`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("???")
+        viewModel.onExcludedChanged("A")
+        viewModel.onRequiredChanged("Z")
+
+        viewModel.search()
+
+        coVerify { repository.findWordsFromPattern("???", "a", "z") }
+    }
+
+    @Test
     fun `search surfaces a friendly error on failure`() = runTest {
         val viewModel = createViewModel()
         viewModel.onPatternChanged("ca?")

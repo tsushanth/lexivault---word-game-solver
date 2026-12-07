@@ -42,7 +42,7 @@ Built entirely with Jetpack Compose and Material 3, LexiVault follows an MVVM ar
    ./gradlew connectedAndroidTest
    ```
 
-The bundled dictionary (`app/src/main/assets/words.txt`) is loaded lazily and cached in memory on first search, so no network access or additional setup is needed to use the app offline.
+The bundled dictionary (`app/src/main/assets/words.txt`) is preloaded in the background at app start and cached in memory (if the preload fails, the first search retries it), so no network access or additional setup is needed to use the app offline.
 
 ## Project structure
 
