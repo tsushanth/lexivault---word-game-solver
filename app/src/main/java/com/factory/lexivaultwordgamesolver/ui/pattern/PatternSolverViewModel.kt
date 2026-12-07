@@ -60,8 +60,17 @@ class PatternSolverViewModel(
 
     fun onPatternChanged(value: String) {
         _uiState.value = _uiState.value.copy(
-            pattern = value.filter { it.isLetter() || it == '?' }.take(15)
+            pattern = value
+                .map { if (it in WILDCARD_ALIASES) '?' else it }
+                .filter { it.isLetter() || it == '?' }
+                .joinToString("")
+                .take(15)
         )
+    }
+
+    private companion object {
+        /** Characters users commonly type for a single unknown letter; shown as '?'. */
+        const val WILDCARD_ALIASES = "._*"
     }
 
     fun onExcludedChanged(value: String) {
@@ -77,7 +86,10 @@ class PatternSolverViewModel(
 
     fun onScoringSystemChanged(system: ScoringSystem) {
         if (!_uiState.value.isPremium && system == ScoringSystem.WORDS_WITH_FRIENDS) return
-        _uiState.value = _uiState.value.copy(scoringSystem = system)
+        _uiState.value = _uiState.value.copy(
+            scoringSystem = system,
+            results = sortByScore(_uiState.value.results, system)
+        )
     }
 
     fun search() {
@@ -98,11 +110,10 @@ class PatternSolverViewModel(
                     )
                     return@launch
                 }
-                val found = repository.findWordsFromPattern(pattern, state.excluded, state.required)
-                    .sortedWith(
-                        compareByDescending<String> { ScrabbleScorer.score(it, _uiState.value.scoringSystem) }
-                            .thenBy { it }
-                    )
+                val found = sortByScore(
+                    repository.findWordsFromPattern(pattern, state.excluded, state.required),
+                    _uiState.value.scoringSystem
+                )
                 _uiState.value = _uiState.value.copy(
                     results = found,
                     wordCheck = null,
@@ -128,4 +139,7 @@ class PatternSolverViewModel(
         viewModelScope.launch { repository.toggleSaved(word) }
         return true
     }
+
+    private fun sortByScore(words: List<String>, system: ScoringSystem): List<String> =
+        words.sortedWith(compareByDescending<String> { ScrabbleScorer.score(it, system) }.thenBy { it })
 }

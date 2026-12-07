@@ -56,6 +56,58 @@ class PatternSolverViewModelTest {
     }
 
     @Test
+    fun `onPatternChanged maps dot and underscore to question mark`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("C.T")
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+
+        viewModel.onPatternChanged("C_T")
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged maps star to question mark`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("C*T")
+
+        assertEquals("C?T", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged does not treat space as a wildcard`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged("CAT ")
+        assertEquals("CAT", viewModel.uiState.value.pattern)
+
+        viewModel.onPatternChanged("C T S")
+        assertEquals("CTS", viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `onPatternChanged truncates mapped wildcards to 15`() {
+        val viewModel = createViewModel()
+
+        viewModel.onPatternChanged(".".repeat(20))
+
+        assertEquals("?".repeat(15), viewModel.uiState.value.pattern)
+    }
+
+    @Test
+    fun `search with dot pattern queries the same as question mark pattern`() = runTest {
+        val viewModel = createViewModel()
+        coEvery { repository.findWordsFromPattern("C?T") } returns listOf("CAT", "COT", "CUT")
+
+        viewModel.onPatternChanged("C.T")
+        viewModel.search()
+
+        coVerify { repository.findWordsFromPattern("C?T") }
+        assertEquals(3, viewModel.uiState.value.results.size)
+    }
+
+    @Test
     fun `onScoringSystemChanged blocks Words With Friends for free users`() {
         val viewModel = createViewModel()
 
@@ -140,6 +192,22 @@ class PatternSolverViewModelTest {
         assertEquals(null, state.wordCheck)
         assertEquals(listOf("cat"), state.results)
         coVerify(exactly = 1) { repository.isValidWord(any()) }
+    }
+
+    @Test
+    fun `switching scoring system re-sorts results by the new score`() = runTest {
+        val viewModel = createViewModel()
+        premiumFlow.value = true
+        viewModel.onPatternChanged("???")
+        // hat: Scrabble 6, WWF 5. lug: Scrabble 4, WWF 7.
+        coEvery { repository.findWordsFromPattern(any()) } returns listOf("lug", "hat")
+
+        viewModel.search()
+        assertEquals(listOf("hat", "lug"), viewModel.uiState.value.results)
+
+        viewModel.onScoringSystemChanged(ScoringSystem.WORDS_WITH_FRIENDS)
+
+        assertEquals(listOf("lug", "hat"), viewModel.uiState.value.results)
     }
 
     @Test

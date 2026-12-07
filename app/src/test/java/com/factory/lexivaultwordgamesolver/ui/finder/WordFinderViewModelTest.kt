@@ -255,6 +255,36 @@ class WordFinderViewModelTest {
     }
 
     @Test
+    fun `switching scoring system re-sorts results by the new score`() = runTest {
+        val viewModel = createViewModel()
+        premiumFlow.value = true
+        viewModel.onRackChanged("hatlug")
+        // hat: Scrabble 6, WWF 5. lug: Scrabble 4, WWF 7.
+        coEvery { repository.findWordsFromLetters(any(), any()) } returns listOf("lug", "hat")
+
+        viewModel.search()
+        assertEquals(listOf("hat", "lug"), viewModel.uiState.value.results)
+
+        viewModel.onScoringSystemChanged(ScoringSystem.WORDS_WITH_FRIENDS)
+
+        assertEquals(listOf("lug", "hat"), viewModel.uiState.value.results)
+    }
+
+    @Test
+    fun `switching scoring system keeps alphabetical order unchanged`() = runTest {
+        val viewModel = createViewModel()
+        premiumFlow.value = true
+        viewModel.onRackChanged("hatlug")
+        coEvery { repository.findWordsFromLetters(any(), any()) } returns listOf("lug", "hat")
+
+        viewModel.search()
+        viewModel.onSortOrderChanged(SortOrder.ALPHABETICAL)
+        viewModel.onScoringSystemChanged(ScoringSystem.WORDS_WITH_FRIENDS)
+
+        assertEquals(listOf("hat", "lug"), viewModel.uiState.value.results)
+    }
+
+    @Test
     fun `search builds filters from current state`() = runTest {
         val viewModel = createViewModel()
         premiumFlow.value = true
