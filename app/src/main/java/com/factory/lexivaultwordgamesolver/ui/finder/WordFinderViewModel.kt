@@ -89,12 +89,17 @@ class WordFinderViewModel(
 
     fun onSortOrderChanged(order: SortOrder) {
         if (!_uiState.value.isPremium && order != SortOrder.SCORE_DESC) return
-        _uiState.value = _uiState.value.copy(sortOrder = order, results = sortResults(_uiState.value.results, order))
+        val state = _uiState.value
+        _uiState.value = state.copy(sortOrder = order, results = sortResults(state.results, order, state.scoringSystem))
     }
 
     fun onScoringSystemChanged(system: ScoringSystem) {
-        if (!_uiState.value.isPremium && system == ScoringSystem.WORDS_WITH_FRIENDS) return
-        _uiState.value = _uiState.value.copy(scoringSystem = system)
+        val state = _uiState.value
+        if (!state.isPremium && system == ScoringSystem.WORDS_WITH_FRIENDS) return
+        _uiState.value = state.copy(
+            scoringSystem = system,
+            results = sortResults(state.results, state.sortOrder, system)
+        )
     }
 
     fun search() {
@@ -112,7 +117,7 @@ class WordFinderViewModel(
             try {
                 val found = repository.findWordsFromLetters(state.rack, filters)
                 _uiState.value = _uiState.value.copy(
-                    results = sortResults(found, state.sortOrder),
+                    results = sortResults(found, _uiState.value.sortOrder, _uiState.value.scoringSystem),
                     isSearching = false,
                     hasSearched = true
                 )
@@ -136,10 +141,10 @@ class WordFinderViewModel(
         return true
     }
 
-    private fun sortResults(words: List<String>, order: SortOrder): List<String> {
+    private fun sortResults(words: List<String>, order: SortOrder, system: ScoringSystem): List<String> {
         return when (order) {
             SortOrder.SCORE_DESC -> words.sortedWith(
-                compareByDescending<String> { com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer.score(it, _uiState.value.scoringSystem) }
+                compareByDescending<String> { com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer.score(it, system) }
                     .thenByDescending { it.length }
             )
             SortOrder.LENGTH_DESC -> words.sortedWith(compareByDescending<String> { it.length }.thenBy { it })

@@ -60,7 +60,10 @@ class PatternSolverViewModel(
 
     fun onScoringSystemChanged(system: ScoringSystem) {
         if (!_uiState.value.isPremium && system == ScoringSystem.WORDS_WITH_FRIENDS) return
-        _uiState.value = _uiState.value.copy(scoringSystem = system)
+        _uiState.value = _uiState.value.copy(
+            scoringSystem = system,
+            results = sortByScore(_uiState.value.results, system)
+        )
     }
 
     fun search() {
@@ -69,11 +72,7 @@ class PatternSolverViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSearching = true, error = null)
             try {
-                val found = repository.findWordsFromPattern(pattern)
-                    .sortedWith(
-                        compareByDescending<String> { ScrabbleScorer.score(it, _uiState.value.scoringSystem) }
-                            .thenBy { it }
-                    )
+                val found = sortByScore(repository.findWordsFromPattern(pattern), _uiState.value.scoringSystem)
                 _uiState.value = _uiState.value.copy(
                     results = found,
                     isSearching = false,
@@ -98,4 +97,7 @@ class PatternSolverViewModel(
         viewModelScope.launch { repository.toggleSaved(word) }
         return true
     }
+
+    private fun sortByScore(words: List<String>, system: ScoringSystem): List<String> =
+        words.sortedWith(compareByDescending<String> { ScrabbleScorer.score(it, system) }.thenBy { it })
 }
