@@ -21,7 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.factory.lexivaultwordgamesolver.solver.ScoringSystem
 import com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer
@@ -32,9 +37,24 @@ fun WordResultRow(
     scoringSystem: ScoringSystem,
     isSaved: Boolean,
     onToggleSaved: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    rack: String? = null
 ) {
-    val score = remember(word, scoringSystem) { ScrabbleScorer.score(word, scoringSystem) }
+    val blanks = remember(word, rack) { rack?.let { ScrabbleScorer.blankIndices(word, it) } ?: emptySet() }
+    val score = remember(word, scoringSystem, rack) {
+        if (rack != null) ScrabbleScorer.scoreWithRack(word, rack, scoringSystem) else ScrabbleScorer.score(word, scoringSystem)
+    }
+    val blankColor = MaterialTheme.colorScheme.error
+    val upper = word.uppercase()
+    val wordText = remember(upper, blanks, blankColor) {
+        buildAnnotatedString {
+            upper.forEachIndexed { i, c ->
+                if (i in blanks) withStyle(SpanStyle(color = blankColor)) { append(c) } else append(c)
+            }
+        }
+    }
+    val wordDescription = if (blanks.isEmpty()) upper else
+        "$upper, blank used for " + blanks.sorted().joinToString(", ") { upper[it].toString() }
     val haptic = LocalHapticFeedback.current
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -50,7 +70,8 @@ fun WordResultRow(
         ) {
             Column {
                 Text(
-                    text = word.uppercase(),
+                    text = wordText,
+                    modifier = Modifier.semantics { contentDescription = wordDescription },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

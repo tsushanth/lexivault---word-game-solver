@@ -16,6 +16,9 @@ class WordRepository(
     private val savedWordDao: SavedWordDao
 ) {
 
+    /** Loads the dictionary in the background so the first search doesn't wait on it. */
+    suspend fun warmUp() = dictionary.preload()
+
     suspend fun findWordsFromLetters(
         rack: String,
         filters: AnagramSolver.Filters
@@ -24,9 +27,13 @@ class WordRepository(
         AnagramSolver.solve(rack, wordsByLength, filters)
     }
 
-    suspend fun findWordsFromPattern(pattern: String): List<String> = withContext(Dispatchers.Default) {
+    suspend fun findWordsFromPattern(
+        pattern: String,
+        excluded: String = "",
+        required: String = ""
+    ): List<String> = withContext(Dispatchers.Default) {
         val wordsByLength = dictionary.wordsByLength()
-        PatternSolver.solve(pattern, wordsByLength)
+        PatternSolver.solve(pattern, wordsByLength, excluded, required)
     }
 
     suspend fun isValidWord(word: String): Boolean = dictionary.isValidWord(word)

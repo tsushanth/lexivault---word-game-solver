@@ -80,7 +80,7 @@ class PatternSolverViewModelTest {
 
         viewModel.search()
 
-        coVerify(exactly = 0) { repository.findWordsFromPattern(any()) }
+        coVerify(exactly = 0) { repository.findWordsFromPattern(any(), any(), any()) }
     }
 
     @Test
@@ -108,7 +108,7 @@ class PatternSolverViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(WordCheck("cat", isValid = true), state.wordCheck)
         assertTrue(state.hasSearched)
-        coVerify(exactly = 0) { repository.findWordsFromPattern(any()) }
+        coVerify(exactly = 0) { repository.findWordsFromPattern(any(), any(), any()) }
         assertTrue(viewModel.toggleSaved(state.wordCheck!!.word))
         coVerify { repository.toggleSaved("cat") }
     }
@@ -122,7 +122,7 @@ class PatternSolverViewModelTest {
         viewModel.search()
 
         assertEquals(WordCheck("xqzt", isValid = false), viewModel.uiState.value.wordCheck)
-        coVerify(exactly = 0) { repository.findWordsFromPattern(any()) }
+        coVerify(exactly = 0) { repository.findWordsFromPattern(any(), any(), any()) }
     }
 
     @Test
@@ -140,6 +140,29 @@ class PatternSolverViewModelTest {
         assertEquals(null, state.wordCheck)
         assertEquals(listOf("cat"), state.results)
         coVerify(exactly = 1) { repository.isValidWord(any()) }
+    }
+
+    @Test
+    fun `filter handlers lowercase and deduplicate letters`() {
+        val viewModel = createViewModel()
+
+        viewModel.onExcludedChanged("AaB1b?")
+        viewModel.onRequiredChanged("zZ e")
+
+        assertEquals("ab", viewModel.uiState.value.excluded)
+        assertEquals("ze", viewModel.uiState.value.required)
+    }
+
+    @Test
+    fun `search passes filters to the repository`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("???")
+        viewModel.onExcludedChanged("A")
+        viewModel.onRequiredChanged("Z")
+
+        viewModel.search()
+
+        coVerify { repository.findWordsFromPattern("???", "a", "z") }
     }
 
     @Test

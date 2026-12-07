@@ -80,6 +80,30 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = uiState.excluded.uppercase(),
+                    onValueChange = viewModel::onExcludedChanged,
+                    label = { Text("Exclude letters") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = uiState.required.uppercase(),
+                    onValueChange = viewModel::onRequiredChanged,
+                    label = { Text("Must include") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
                     .padding(top = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
