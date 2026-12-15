@@ -47,7 +47,9 @@ object AnagramSolver {
                 // Prefix and suffix are separate board tiles, so they must not overlap.
                 if (startsWith.length + endsWith.length > word.length) continue
                 val middle = word.substring(startsWith.length, word.length - endsWith.length)
-                if (fitsWithContains(middle, contains, rackCounts, blanks)) {
+                if (fitsWithContains(middle, contains, rackCounts, blanks) ||
+                    fitsWithOverlappingContains(word, middle, contains, rackCounts, blanks)
+                ) {
                     results.add(word)
                 }
             }
@@ -70,6 +72,20 @@ object AnagramSolver {
         }
         return false
     }
+
+    /**
+     * Fallback for when [contains] overlaps the Starts with / Ends with letters
+     * (e.g. Starts with "ca", Contains "a"). Contains then acts as a plain filter on
+     * the whole word, and the middle must come entirely from the rack.
+     */
+    private fun fitsWithOverlappingContains(
+        word: String,
+        middle: String,
+        contains: String,
+        rackCounts: IntArray,
+        blanks: Int
+    ): Boolean = contains.isNotEmpty() && word.contains(contains) &&
+        middle.isNotEmpty() && canFormFromRack(middle, rackCounts, blanks)
 
     private fun canFormFromRack(word: String, rackCounts: IntArray, blanks: Int): Boolean {
         val wordCounts = IntArray(26)

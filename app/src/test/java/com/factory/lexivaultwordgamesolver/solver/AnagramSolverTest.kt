@@ -52,6 +52,14 @@ class AnagramSolverTest {
     }
 
     @Test
+    fun `contains that overlaps starts with or ends with still matches`() {
+        // CACT: board "ca", rack supplies "ct".
+        assertEquals(listOf("cat", "cact"), solve("cat", AnagramSolver.Filters(startsWith = "ca", contains = "a")))
+        assertEquals(listOf("cat"), solve("at", AnagramSolver.Filters(startsWith = "c", contains = "ca")))
+        assertEquals(listOf("tac"), solve("ta", AnagramSolver.Filters(endsWith = "c", contains = "ac")))
+    }
+
+    @Test
     fun `blanks cover the remainder`() {
         assertEquals(listOf("cact"), solve("a?", AnagramSolver.Filters(minLength = 4, startsWith = "c", endsWith = "t")))
     }
