@@ -17,15 +17,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -72,7 +78,8 @@ fun SavedWordsScreen(viewModel: SavedWordsViewModel, onUpgradeClick: () -> Unit)
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 16.dp),
-                horizontalArrangement = Arrangement.Start
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 ScoringSystemToggle(
                     selected = uiState.scoringSystem,
@@ -80,6 +87,7 @@ fun SavedWordsScreen(viewModel: SavedWordsViewModel, onUpgradeClick: () -> Unit)
                     isPremium = uiState.isPremium,
                     onPremiumRequired = onUpgradeClick
                 )
+                SortOrderMenu(selected = uiState.sortOrder, onSelected = viewModel::onSortOrderChanged)
             }
         }
 
@@ -119,6 +127,27 @@ fun SavedWordsScreen(viewModel: SavedWordsViewModel, onUpgradeClick: () -> Unit)
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SortOrderMenu(selected: SavedSortOrder, onSelected: (SavedSortOrder) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text("Sort: ${selected.label}")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            SavedSortOrder.entries.forEach { order ->
+                DropdownMenuItem(
+                    text = { Text(order.label) },
+                    onClick = {
+                        expanded = false
+                        onSelected(order)
+                    }
+                )
             }
         }
     }
