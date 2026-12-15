@@ -170,4 +170,13 @@ class WordRepositoryTest {
 
         coVerify { savedWordDao.delete(entity) }
     }
+
+    @Test
+    fun `restoreSavedWord re-inserts the same entity so savedAt is kept`() = runTest {
+        val entity = SavedWordEntity(id = 5, word = "x", scrabbleScore = 1, wordsWithFriendsScore = 1, savedAt = 1234L)
+
+        repository.restoreSavedWord(entity)
+
+        coVerify { savedWordDao.insert(entity) }
+    }
 }

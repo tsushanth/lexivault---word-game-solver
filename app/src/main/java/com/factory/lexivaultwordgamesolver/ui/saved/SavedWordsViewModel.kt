@@ -17,7 +17,8 @@ data class SavedWordsUiState(
     val savedWords: List<SavedWordEntity> = emptyList(),
     val scoringSystem: ScoringSystem = ScoringSystem.SCRABBLE,
     val query: String = "",
-    val isPremium: Boolean = false
+    val isPremium: Boolean = false,
+    val recentlyRemoved: SavedWordEntity? = null
 ) {
     val filteredWords: List<SavedWordEntity>
         get() = if (query.isBlank()) savedWords else savedWords.filter { it.word.contains(query.lowercase()) }
@@ -57,6 +58,17 @@ class SavedWordsViewModel(
     }
 
     fun removeWord(entity: SavedWordEntity) {
+        _uiState.value = _uiState.value.copy(recentlyRemoved = entity)
         viewModelScope.launch { repository.removeSavedWord(entity) }
+    }
+
+    fun undoRemove() {
+        val entity = _uiState.value.recentlyRemoved ?: return
+        _uiState.value = _uiState.value.copy(recentlyRemoved = null)
+        viewModelScope.launch { repository.restoreSavedWord(entity) }
+    }
+
+    fun onUndoDismissed() {
+        _uiState.value = _uiState.value.copy(recentlyRemoved = null)
     }
 }

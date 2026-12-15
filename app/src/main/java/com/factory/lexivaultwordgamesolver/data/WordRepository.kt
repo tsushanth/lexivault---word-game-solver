@@ -68,4 +68,9 @@ class WordRepository(
     suspend fun removeSavedWord(entity: SavedWordEntity) {
         savedWordDao.delete(entity)
     }
+
+    /** Puts back a just-removed word with its original id and savedAt. Skips the free-tier cap on purpose. */
+    suspend fun restoreSavedWord(entity: SavedWordEntity) {
+        savedWordDao.insert(entity)
+    }
 }
