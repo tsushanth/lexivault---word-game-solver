@@ -13,14 +13,38 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+enum class SavedSortOrder(val label: String) {
+    NEWEST("Newest"),
+    SCORE_DESC("Highest score"),
+    ALPHABETICAL("A to Z")
+}
+
+internal fun sortSavedWords(
+    words: List<SavedWordEntity>,
+    sortOrder: SavedSortOrder,
+    scoringSystem: ScoringSystem
+): List<SavedWordEntity> = when (sortOrder) {
+    SavedSortOrder.NEWEST -> words.sortedByDescending { it.savedAt }
+    SavedSortOrder.SCORE_DESC -> words.sortedWith(
+        compareByDescending<SavedWordEntity> {
+            if (scoringSystem == ScoringSystem.SCRABBLE) it.scrabbleScore else it.wordsWithFriendsScore
+        }.thenBy { it.word }
+    )
+    SavedSortOrder.ALPHABETICAL -> words.sortedBy { it.word }
+}
+
 data class SavedWordsUiState(
     val savedWords: List<SavedWordEntity> = emptyList(),
     val scoringSystem: ScoringSystem = ScoringSystem.SCRABBLE,
     val query: String = "",
-    val isPremium: Boolean = false
+    val isPremium: Boolean = false,
+    val sortOrder: SavedSortOrder = SavedSortOrder.NEWEST
 ) {
     val filteredWords: List<SavedWordEntity>
-        get() = if (query.isBlank()) savedWords else savedWords.filter { it.word.contains(query.lowercase()) }
+        get() {
+            val filtered = if (query.isBlank()) savedWords else savedWords.filter { it.word.contains(query.lowercase()) }
+            return sortSavedWords(filtered, sortOrder, scoringSystem)
+        }
 
     val hasReachedFreeLimit: Boolean
         get() = !isPremium && savedWords.size >= PremiumLimits.FREE_SAVED_WORDS_LIMIT
@@ -54,6 +78,10 @@ class SavedWordsViewModel(
     fun onScoringSystemChanged(system: ScoringSystem) {
         if (!_uiState.value.isPremium && system == ScoringSystem.WORDS_WITH_FRIENDS) return
         _uiState.value = _uiState.value.copy(scoringSystem = system)
+    }
+
+    fun onSortOrderChanged(order: SavedSortOrder) {
+        _uiState.value = _uiState.value.copy(sortOrder = order)
     }
 
     fun removeWord(entity: SavedWordEntity) {
