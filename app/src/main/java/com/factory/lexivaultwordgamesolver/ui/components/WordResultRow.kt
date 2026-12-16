@@ -1,5 +1,8 @@
 package com.factory.lexivaultwordgamesolver.ui.components
 
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,9 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -56,8 +64,23 @@ fun WordResultRow(
     val wordDescription = if (blanks.isEmpty()) upper else
         "$upper, blank used for " + blanks.sorted().joinToString(", ") { upper[it].toString() }
     val haptic = LocalHapticFeedback.current
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
+    val copyWord = {
+        clipboard.setText(AnnotatedString(upper))
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        // Android 13+ shows its own clipboard confirmation, so only toast on older versions.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(context, "Copied $upper", Toast.LENGTH_SHORT).show()
+        }
+    }
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(upper) { detectTapGestures(onLongPress = { copyWord() }) }
+            .semantics(mergeDescendants = true) {
+                onLongClick(label = "Copy word") { copyWord(); true }
+            },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
