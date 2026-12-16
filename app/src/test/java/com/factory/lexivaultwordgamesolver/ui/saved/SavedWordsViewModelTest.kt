@@ -110,6 +110,66 @@ class SavedWordsViewModelTest {
         assertEquals(ScoringSystem.WORDS_WITH_FRIENDS, viewModel.uiState.value.scoringSystem)
     }
 
+    private val sortSample = listOf(
+        SavedWordEntity(word = "zebra", scrabbleScore = 16, wordsWithFriendsScore = 12, savedAt = 200L),
+        SavedWordEntity(word = "apple", scrabbleScore = 9, wordsWithFriendsScore = 20, savedAt = 300L),
+        SavedWordEntity(word = "mango", scrabbleScore = 8, wordsWithFriendsScore = 10, savedAt = 100L)
+    )
+
+    @Test
+    fun `default sort order is newest first by savedAt`() {
+        val viewModel = createViewModel()
+        savedWordsFlow.value = sortSample
+
+        assertEquals(SavedSortOrder.NEWEST, viewModel.uiState.value.sortOrder)
+        assertEquals(listOf("apple", "zebra", "mango"), viewModel.uiState.value.filteredWords.map { it.word })
+    }
+
+    @Test
+    fun `alphabetical sort orders words A to Z`() {
+        val viewModel = createViewModel()
+        savedWordsFlow.value = sortSample
+
+        viewModel.onSortOrderChanged(SavedSortOrder.ALPHABETICAL)
+
+        assertEquals(listOf("apple", "mango", "zebra"), viewModel.uiState.value.filteredWords.map { it.word })
+    }
+
+    @Test
+    fun `highest score sort uses the Scrabble score by default`() {
+        val viewModel = createViewModel()
+        savedWordsFlow.value = sortSample
+
+        viewModel.onSortOrderChanged(SavedSortOrder.SCORE_DESC)
+
+        assertEquals(listOf("zebra", "apple", "mango"), viewModel.uiState.value.filteredWords.map { it.word })
+    }
+
+    @Test
+    fun `highest score sort re-sorts when switching to Words With Friends`() {
+        val viewModel = createViewModel()
+        premiumFlow.value = true
+        savedWordsFlow.value = sortSample
+
+        viewModel.onSortOrderChanged(SavedSortOrder.SCORE_DESC)
+        viewModel.onScoringSystemChanged(ScoringSystem.WORDS_WITH_FRIENDS)
+
+        assertEquals(listOf("apple", "zebra", "mango"), viewModel.uiState.value.filteredWords.map { it.word })
+    }
+
+    @Test
+    fun `sorting applies on top of the query filter`() {
+        val viewModel = createViewModel()
+        savedWordsFlow.value = sortSample
+
+        viewModel.onQueryChanged("a")
+        viewModel.onSortOrderChanged(SavedSortOrder.ALPHABETICAL)
+
+        assertEquals(listOf("apple", "mango", "zebra"), viewModel.uiState.value.filteredWords.map { it.word })
+        viewModel.onQueryChanged("an")
+        assertEquals(listOf("mango"), viewModel.uiState.value.filteredWords.map { it.word })
+    }
+
     @Test
     fun `removeWord delegates to the repository`() = runTest {
         val viewModel = createViewModel()
