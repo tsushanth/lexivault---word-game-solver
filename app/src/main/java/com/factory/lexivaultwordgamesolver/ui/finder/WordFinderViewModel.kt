@@ -122,9 +122,11 @@ class WordFinderViewModel(
             )
             try {
                 val found = repository.findWordsFromLetters(state.rack, filters)
+                // Filter letters are board tiles: score them as real letters, not blanks.
+                val scoringRack = state.rack + state.startsWith + state.contains + state.endsWith
                 _uiState.value = _uiState.value.copy(
-                    results = sortResults(found, _uiState.value.sortOrder, state.rack, _uiState.value.scoringSystem),
-                    searchedRack = state.rack,
+                    results = sortResults(found, _uiState.value.sortOrder, scoringRack, _uiState.value.scoringSystem),
+                    searchedRack = scoringRack,
                     isSearching = false,
                     hasSearched = true
                 )
