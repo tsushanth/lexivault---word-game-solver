@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -177,5 +178,51 @@ class SavedWordsViewModelTest {
         viewModel.removeWord(target)
 
         coVerify { repository.removeSavedWord(target) }
+    }
+
+    @Test
+    fun `removeWord exposes the removed entity for the undo snackbar`() {
+        val viewModel = createViewModel()
+        val target = entity("cat")
+
+        viewModel.removeWord(target)
+
+        assertEquals(target, viewModel.uiState.value.recentlyRemoved)
+    }
+
+    @Test
+    fun `undoRemove restores the removed entity with its original savedAt`() = runTest {
+        val viewModel = createViewModel()
+        val target = SavedWordEntity(id = 7, word = "cat", scrabbleScore = 5, wordsWithFriendsScore = 6, savedAt = 1234L)
+
+        viewModel.removeWord(target)
+        viewModel.undoRemove()
+
+        coVerify(exactly = 1) { repository.restoreSavedWord(target) }
+        assertNull(viewModel.uiState.value.recentlyRemoved)
+    }
+
+    @Test
+    fun `undoRemove restores even when a free user is at the saved-word cap`() = runTest {
+        val viewModel = createViewModel()
+        savedWordsFlow.value = (1..PremiumLimits.FREE_SAVED_WORDS_LIMIT).map { entity("w$it") }
+        val target = entity("cat")
+
+        viewModel.removeWord(target)
+        viewModel.undoRemove()
+
+        coVerify(exactly = 1) { repository.restoreSavedWord(target) }
+    }
+
+    @Test
+    fun `undoRemove does nothing after the snackbar is dismissed`() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.removeWord(entity("cat"))
+        viewModel.onUndoDismissed()
+        viewModel.undoRemove()
+
+        assertNull(viewModel.uiState.value.recentlyRemoved)
+        coVerify(exactly = 0) { repository.restoreSavedWord(any()) }
     }
 }
