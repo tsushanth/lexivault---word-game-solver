@@ -75,7 +75,7 @@ fun WordFinderScreen(viewModel: WordFinderViewModel, onUpgradeClick: () -> Unit)
                 style = MaterialTheme.typography.headlineMedium
             )
             Text(
-                text = "Enter your rack letters — use ? for a blank tile",
+                text = "Enter your rack letters — use ? or * for a blank tile",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
@@ -92,7 +92,7 @@ fun WordFinderScreen(viewModel: WordFinderViewModel, onUpgradeClick: () -> Unit)
                 keyboardActions = KeyboardActions(onSearch = { runSearch() }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Your rack letters. Use question mark for a blank tile." }
+                    .semantics { contentDescription = "Your rack letters. Use question mark or asterisk for a blank tile." }
             )
 
             Row(

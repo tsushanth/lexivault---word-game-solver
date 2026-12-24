@@ -76,6 +76,36 @@ class WordFinderViewModelTest {
     }
 
     @Test
+    fun `onRackChanged turns an asterisk into a blank tile`() {
+        val viewModel = createViewModel()
+
+        viewModel.onRackChanged("ab*c")
+
+        assertEquals("ab?c", viewModel.uiState.value.rack)
+    }
+
+    @Test
+    fun `onRackChanged strips spaces instead of treating them as blanks`() {
+        val viewModel = createViewModel()
+
+        viewModel.onRackChanged(" ab c ")
+
+        assertEquals("abc", viewModel.uiState.value.rack)
+    }
+
+    @Test
+    fun `search with an asterisk rack searches the same as a question mark rack`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onRackChanged("CA*T")
+        coEvery { repository.findWordsFromLetters(any(), any()) } returns listOf("cart")
+
+        viewModel.search()
+
+        coVerify { repository.findWordsFromLetters("CA?T", any()) }
+        assertEquals(listOf("cart"), viewModel.uiState.value.results)
+    }
+
+    @Test
     fun `onRackChanged truncates to 20 characters`() {
         val viewModel = createViewModel()
 

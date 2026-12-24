@@ -68,7 +68,12 @@ class WordFinderViewModel(
     }
 
     fun onRackChanged(value: String) {
-        _uiState.value = _uiState.value.copy(rack = value.filter { it.isLetter() || it == '?' }.take(20))
+        // '*' is a common alias for a blank tile; spaces are stripped, not treated as blanks.
+        val rack = value.map { if (it == '*') '?' else it }
+            .filter { it.isLetter() || it == '?' }
+            .joinToString("")
+            .take(20)
+        _uiState.value = _uiState.value.copy(rack = rack)
     }
 
     fun onStartsWithChanged(value: String) {
