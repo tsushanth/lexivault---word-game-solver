@@ -9,6 +9,7 @@ import com.factory.lexivaultwordgamesolver.solver.AnagramSolver
 import com.factory.lexivaultwordgamesolver.solver.ScoringSystem
 import com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +54,8 @@ class WordFinderViewModel(
 
     private val _uiState = MutableStateFlow(WordFinderUiState())
     val uiState: StateFlow<WordFinderUiState> = _uiState.asStateFlow()
+
+    private var searchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -111,7 +114,9 @@ class WordFinderViewModel(
     fun search() {
         val state = _uiState.value
         if (state.rack.isBlank()) return
-        viewModelScope.launch {
+        // Cancel any in-flight search so a slower, stale one can't overwrite newer results.
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSearching = true, error = null)
             val filters = AnagramSolver.Filters(
                 minLength = state.minLength,
