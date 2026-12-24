@@ -12,6 +12,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -153,6 +155,31 @@ class WordFinderViewModelTest {
         assertTrue(state.hasSearched)
         assertEquals(listOf("act", "cat", "at"), state.results.sortedByDescending { it.length })
         assertEquals(3, state.results.size)
+    }
+
+    @Test
+    fun `a new search cancels the previous one so stale results never win`() = runTest {
+        val viewModel = createViewModel()
+        coEvery { repository.findWordsFromLetters("tac", any()) } coAnswers {
+            delay(1_000)
+            listOf("cat")
+        }
+        coEvery { repository.findWordsFromLetters("god", any()) } coAnswers {
+            delay(10)
+            listOf("dog")
+        }
+
+        viewModel.onRackChanged("tac")
+        viewModel.search()
+        viewModel.onRackChanged("god")
+        viewModel.search()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf("dog"), state.results)
+        assertEquals("god", state.searchedRack)
+        assertFalse(state.isSearching)
+        assertTrue(state.hasSearched)
     }
 
     @Test
