@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -21,6 +23,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
@@ -58,6 +62,7 @@ fun WordFinderScreen(viewModel: WordFinderViewModel, onUpgradeClick: () -> Unit)
     val uiState by viewModel.uiState.collectAsState()
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val rackFocusRequester = remember { FocusRequester() }
     val startsWithFocusRequester = remember { FocusRequester() }
     val containsFocusRequester = remember { FocusRequester() }
     val endsWithFocusRequester = remember { FocusRequester() }
@@ -90,8 +95,19 @@ fun WordFinderScreen(viewModel: WordFinderViewModel, onUpgradeClick: () -> Unit)
                     imeAction = ImeAction.Search
                 ),
                 keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                trailingIcon = {
+                    if (uiState.rack.isNotEmpty()) {
+                        IconButton(onClick = {
+                            viewModel.onRackChanged("")
+                            rackFocusRequester.requestFocus()
+                        }) {
+                            Icon(Icons.Filled.Clear, contentDescription = "Clear letters")
+                        }
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(rackFocusRequester)
                     .semantics { contentDescription = "Your rack letters. Use question mark for a blank tile." }
             )
 

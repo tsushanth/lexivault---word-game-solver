@@ -12,17 +12,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -43,6 +50,7 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
     val uiState by viewModel.uiState.collectAsState()
     val haptic = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
+    val patternFocusRequester = remember { FocusRequester() }
 
     fun runSearch() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -72,8 +80,19 @@ fun PatternSolverScreen(viewModel: PatternSolverViewModel, onUpgradeClick: () ->
                     imeAction = ImeAction.Search
                 ),
                 keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                trailingIcon = {
+                    if (uiState.pattern.isNotEmpty()) {
+                        IconButton(onClick = {
+                            viewModel.onPatternChanged("")
+                            patternFocusRequester.requestFocus()
+                        }) {
+                            Icon(Icons.Filled.Clear, contentDescription = "Clear pattern")
+                        }
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(patternFocusRequester)
                     .semantics { contentDescription = "Pattern. Use question mark, period or underscore for each unknown letter." }
             )
 
