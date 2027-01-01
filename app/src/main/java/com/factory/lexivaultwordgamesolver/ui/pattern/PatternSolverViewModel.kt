@@ -8,6 +8,7 @@ import com.factory.lexivaultwordgamesolver.data.WordRepository
 import com.factory.lexivaultwordgamesolver.solver.ScoringSystem
 import com.factory.lexivaultwordgamesolver.solver.ScrabbleScorer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,6 +45,8 @@ class PatternSolverViewModel(
 
     private val _uiState = MutableStateFlow(PatternSolverUiState())
     val uiState: StateFlow<PatternSolverUiState> = _uiState.asStateFlow()
+
+    private var searchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -96,7 +99,9 @@ class PatternSolverViewModel(
         val state = _uiState.value
         val pattern = state.pattern
         if (pattern.isBlank()) return
-        viewModelScope.launch {
+        // Cancel any in-flight search so a slower, stale one can't overwrite newer results.
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSearching = true, error = null)
             try {
                 if ('?' !in pattern) {
