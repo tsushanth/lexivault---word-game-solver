@@ -11,6 +11,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,6 +152,21 @@ class PatternSolverViewModelTest {
     }
 
     @Test
+    fun `clearing the pattern keeps previous results`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("ca?")
+        coEvery { repository.findWordsFromPattern("ca?") } returns listOf("cap", "car", "cat")
+        viewModel.search()
+
+        viewModel.onPatternChanged("")
+
+        val state = viewModel.uiState.value
+        assertEquals("", state.pattern)
+        assertTrue(state.hasSearched)
+        assertEquals(3, state.results.size)
+    }
+
+    @Test
     fun `search without wildcards reports a valid word`() = runTest {
         val viewModel = createViewModel()
         viewModel.onPatternChanged("CAT")
@@ -280,5 +297,29 @@ class PatternSolverViewModelTest {
 
         assertTrue(allowed)
         coVerify { repository.toggleSaved("newword") }
+    }
+
+    @Test
+    fun `a new search cancels the previous one so stale results never win`() = runTest {
+        val viewModel = createViewModel()
+        coEvery { repository.findWordsFromPattern("C?T", any(), any()) } coAnswers {
+            delay(1_000)
+            listOf("CAT")
+        }
+        coEvery { repository.findWordsFromPattern("D?G", any(), any()) } coAnswers {
+            delay(10)
+            listOf("DOG")
+        }
+
+        viewModel.onPatternChanged("C?T")
+        viewModel.search()
+        viewModel.onPatternChanged("D?G")
+        viewModel.search()
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf("DOG"), state.results)
+        assertFalse(state.isSearching)
+        assertTrue(state.hasSearched)
     }
 }
