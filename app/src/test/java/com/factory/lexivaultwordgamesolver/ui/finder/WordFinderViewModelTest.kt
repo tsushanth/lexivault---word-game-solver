@@ -156,6 +156,21 @@ class WordFinderViewModelTest {
     }
 
     @Test
+    fun `clearing the rack keeps previous results`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onRackChanged("tac")
+        coEvery { repository.findWordsFromLetters("tac", any()) } returns listOf("act", "cat", "at")
+        viewModel.search()
+
+        viewModel.onRackChanged("")
+
+        val state = viewModel.uiState.value
+        assertEquals("", state.rack)
+        assertTrue(state.hasSearched)
+        assertEquals(3, state.results.size)
+    }
+
+    @Test
     fun `search surfaces a friendly error when the repository throws`() = runTest {
         val viewModel = createViewModel()
         viewModel.onRackChanged("tac")

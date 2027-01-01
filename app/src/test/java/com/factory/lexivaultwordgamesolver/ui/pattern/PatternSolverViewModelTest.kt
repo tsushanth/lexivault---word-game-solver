@@ -150,6 +150,21 @@ class PatternSolverViewModelTest {
     }
 
     @Test
+    fun `clearing the pattern keeps previous results`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.onPatternChanged("ca?")
+        coEvery { repository.findWordsFromPattern("ca?") } returns listOf("cap", "car", "cat")
+        viewModel.search()
+
+        viewModel.onPatternChanged("")
+
+        val state = viewModel.uiState.value
+        assertEquals("", state.pattern)
+        assertTrue(state.hasSearched)
+        assertEquals(3, state.results.size)
+    }
+
+    @Test
     fun `search without wildcards reports a valid word`() = runTest {
         val viewModel = createViewModel()
         viewModel.onPatternChanged("CAT")
